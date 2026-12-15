@@ -101,37 +101,59 @@
   }
 
   // ---------- Syringe ----------
+  // Realistic U-100 insulin syringe scale. The user picks 100 (default), 50 or 30 units.
   var SX0 = 50, SX1 = 290, SW = SX1 - SX0;
+  var SYR_TOP = 30, SYR_H = 36;
   $("syringe").innerHTML =
-    '<div class="fig" style="align-items:stretch"><svg viewBox="0 0 340 96" style="width:100%" role="img" aria-label="Empty syringe">' +
+    '<div class="syr-head"><span class="syr-title">Syringe</span>' +
+    '<div class="syr-seg" role="group" aria-label="Syringe size in units">' +
+    '<button type="button" data-cap="100">100</button><button type="button" data-cap="50">50</button><button type="button" data-cap="30">30</button>' +
+    '</div></div>' +
+    '<div class="fig" style="align-items:stretch"><svg viewBox="0 -4 340 106" style="width:100%" role="img" aria-label="Empty syringe">' +
     '<defs>' +
     '<linearGradient id="sliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#9C7C14"/></linearGradient>' +
     '<linearGradient id="srod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F2F4"/><stop offset="1" stop-color="' + NICKEL_DK + '"/></linearGradient>' +
     '</defs>' +
-    '<line x1="4" y1="44" x2="' + (SX0 - 12) + '" y2="44" stroke="' + NICKEL + '" stroke-width="2"/>' +
-    '<rect x="' + (SX0 - 12) + '" y="37" width="12" height="14" rx="2" fill="' + NICKEL_DK + '"/>' +
-    '<rect x="' + SX0 + '" y="26" width="' + SW + '" height="36" rx="5" fill="rgba(255,255,255,0.05)"/>' +
-    '<rect id="s-liq" x="' + SX0 + '" y="28" width="0" height="32" fill="url(#sliq)"/>' +
-    '<rect id="s-shine" x="' + SX0 + '" y="28" width="0" height="5" fill="#FFFFFF" opacity="0.18"/>' +
-    '<rect id="s-rod" x="' + SX0 + '" y="40" width="' + (322 - SX0) + '" height="8" fill="url(#srod)"/>' +
-    '<rect id="s-plung" x="' + SX0 + '" y="28" width="9" height="32" rx="1.5" fill="#2B2D31" stroke="' + NICKEL_DK + '"/>' +
-    '<rect x="' + SX0 + '" y="26" width="' + SW + '" height="36" rx="5" fill="none" stroke="' + NICKEL + '" stroke-opacity="0.8" stroke-width="1.5"/>' +
-    '<rect x="' + (SX1 - 2) + '" y="20" width="6" height="48" rx="2" fill="' + NICKEL + '"/>' +
-    '<rect x="322" y="22" width="8" height="44" rx="3" fill="url(#srod)"/>' +
+    '<line x1="4" y1="48" x2="' + (SX0 - 12) + '" y2="48" stroke="' + NICKEL + '" stroke-width="2"/>' +
+    '<rect x="' + (SX0 - 12) + '" y="41" width="12" height="14" rx="2" fill="' + NICKEL_DK + '"/>' +
+    '<rect x="' + SX0 + '" y="' + SYR_TOP + '" width="' + SW + '" height="' + SYR_H + '" rx="5" fill="rgba(255,255,255,0.05)"/>' +
+    '<rect id="s-liq" x="' + SX0 + '" y="' + (SYR_TOP + 2) + '" width="0" height="' + (SYR_H - 4) + '" fill="url(#sliq)"/>' +
+    '<rect id="s-shine" x="' + SX0 + '" y="' + (SYR_TOP + 2) + '" width="0" height="5" fill="#FFFFFF" opacity="0.18"/>' +
+    '<rect id="s-rod" x="' + SX0 + '" y="44" width="' + (322 - SX0) + '" height="8" fill="url(#srod)"/>' +
+    '<rect id="s-plung" x="' + SX0 + '" y="' + (SYR_TOP + 2) + '" width="9" height="' + (SYR_H - 4) + '" rx="1.5" fill="#2B2D31" stroke="' + NICKEL_DK + '"/>' +
+    '<g id="s-bticks"></g>' +
+    '<rect x="' + SX0 + '" y="' + SYR_TOP + '" width="' + SW + '" height="' + SYR_H + '" rx="5" fill="none" stroke="' + NICKEL + '" stroke-opacity="0.8" stroke-width="1.5"/>' +
+    '<rect x="' + (SX1 - 2) + '" y="24" width="6" height="48" rx="2" fill="' + NICKEL + '"/>' +
+    '<rect x="322" y="26" width="8" height="44" rx="3" fill="url(#srod)"/>' +
     '<g id="s-ticks"></g>' +
-    '</svg><div class="cap" id="s-cap"></div></div>';
+    '<g id="s-marker" style="display:none">' +
+    '<line id="s-mark-line" x1="0" y1="25" x2="0" y2="70" stroke="' + GOLD_LT + '" stroke-width="2"/>' +
+    '<rect id="s-mark-bg" x="0" y="2" width="40" height="17" rx="5" fill="' + GOLD + '" stroke="' + GOLD_LT + '" stroke-width="1"/>' +
+    '<text id="s-mark-txt" x="0" y="14.5" font-size="11" font-weight="700" text-anchor="middle" fill="' + INK + '"></text>' +
+    '<path id="s-mark-arrow" d="" fill="' + GOLD + '"/>' +
+    '</g>' +
+    '</svg><div class="cap" id="s-cap"></div>' +
+    '<div class="syr-warn" id="s-warn" hidden></div></div>';
 
-  var sCap = null;
+  var syrCap = 100;
+  try { var sc = parseInt(localStorage.getItem("dose-calc-syringe") || "100", 10); if (sc === 30 || sc === 50 || sc === 100) syrCap = sc; } catch (e) {}
+
+  var sCapDrawn = null;
   function drawTicks(cap) {
-    if (cap === sCap) return;
-    sCap = cap;
-    var minor = cap === 100 ? 2 : 1, major = cap === 30 ? 5 : 10, out = "";
-    for (var u = 0; u <= cap; u += minor) {
-      var x = SX0 + (u / cap) * SW, isMajor = u % major === 0;
-      out += '<line x1="' + x + '" y1="66" x2="' + x + '" y2="' + (66 + (isMajor ? 10 : u % 5 === 0 ? 7 : 4)) + '" stroke="' + NICKEL + '" stroke-width="' + (isMajor ? 1.3 : 0.8) + '"/>';
-      if (isMajor) out += '<text x="' + x + '" y="90" font-size="10" text-anchor="middle" fill="' + NICKEL + '">' + u + '</text>';
+    if (cap === sCapDrawn) return;
+    sCapDrawn = cap;
+    // 100-unit: minor every 2, numbered every 10. 50-unit: minor every 1, numbered every 10. 30-unit: minor every 1, numbered every 5.
+    var minor = cap === 100 ? 2 : 1, major = cap === 30 ? 5 : 10, out = "", inside = "";
+    for (var u = 0; u <= cap + 1e-9; u += minor) {
+      var x = SX0 + (u / cap) * SW, isMajor = Math.abs(u % major) < 1e-9;
+      var len = isMajor ? 10 : (cap !== 30 && u % 5 < 1e-9) ? 7 : 4.5;
+      out += '<line x1="' + x + '" y1="70" x2="' + x + '" y2="' + (70 + len) + '" stroke="' + NICKEL + '" stroke-width="' + (isMajor ? 1.3 : 0.8) + '"/>';
+      if (isMajor && u > 0) out += '<text x="' + x + '" y="94" font-size="10" text-anchor="middle" fill="' + NICKEL + '">' + u + '</text>';
+      // printed scale lines on the barrel itself, like a real syringe
+      inside += '<line x1="' + x + '" y1="' + SYR_TOP + '" x2="' + x + '" y2="' + (SYR_TOP + (isMajor ? 9 : 5)) + '" stroke="#1A1B1E" stroke-opacity="0.55" stroke-width="0.9"/>';
     }
     $("s-ticks").innerHTML = out;
+    $("s-bticks").innerHTML = inside;
   }
   var syrEase = new Eased(800, function (f) {
     var fx = SX0 + f * SW;
@@ -142,19 +164,48 @@
     $("s-rod").setAttribute("width", Math.max(322 - fx, 0));
     $("s-plung").setAttribute("x", fx);
   });
+  var lastUnits = NaN;
   function updateSyringe(units) {
+    lastUnits = units;
     var ok = isFinite(units) && units > 0;
-    var cap = !ok || units <= 30 ? 30 : units <= 50 ? 50 : 100;
+    var cap = syrCap;
+    var over = ok && units > cap + 1e-9;
     var shown = ok ? Math.min(units, cap) : 0;
     drawTicks(cap);
     syrEase.set(shown / cap);
-    var caption = !ok ? "" : units > 100
-      ? fmt(units) + " units is more than one 1 mL syringe holds"
-      : fmt(units) + " units on a " + cap + "-unit (" + cap / 100 + " mL) syringe";
+    // dose marker
+    var mk = $("s-marker");
+    if (ok) {
+      var x = SX0 + (shown / cap) * SW;
+      var label = fmt(units);
+      var bw = Math.max(22, label.length * 7 + 10);
+      var bx = Math.min(Math.max(x - bw / 2, 1), 339 - bw);
+      mk.style.display = "";
+      $("s-mark-line").setAttribute("x1", x); $("s-mark-line").setAttribute("x2", x);
+      $("s-mark-bg").setAttribute("x", bx); $("s-mark-bg").setAttribute("width", bw);
+      $("s-mark-txt").setAttribute("x", bx + bw / 2); $("s-mark-txt").textContent = label;
+      var ax = Math.min(Math.max(x, bx + 5), bx + bw - 5);
+      $("s-mark-arrow").setAttribute("d", "M " + (ax - 4) + " 19 L " + (ax + 4) + " 19 L " + ax + " 24 Z");
+    } else {
+      mk.style.display = "none";
+    }
+    var caption = !ok ? "" : fmt(units) + " units on a " + cap + "-unit (" + cap / 100 + " mL) U-100 syringe";
     $("s-cap").textContent = caption;
     $("s-cap").style.display = caption ? "" : "none";
     $("syringe").querySelector("svg").setAttribute("aria-label", caption || "Empty syringe");
+    var warn = "";
+    if (over) warn = fmt(units) + " units is more than a " + cap + "-unit syringe holds" + (cap < 100 && units <= 100 ? ". Switch to a bigger syringe." : ".");
+    $("s-warn").textContent = warn;
+    $("s-warn").hidden = warn === "";
+    document.querySelectorAll(".syr-seg button").forEach(function (b) { b.setAttribute("aria-pressed", parseInt(b.dataset.cap, 10) === cap ? "true" : "false"); });
   }
+  document.querySelectorAll(".syr-seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      syrCap = parseInt(b.dataset.cap, 10);
+      try { localStorage.setItem("dose-calc-syringe", String(syrCap)); } catch (e) {}
+      updateSyringe(lastUnits);
+    });
+  });
 
   // ---------- State ----------
   var state = { mode: "mg", total: "", mgVial: "", mgDose: "", mgLiquid: "", iuTotal: "", iuMl: "", iuVial: "", iuDose: "" };

@@ -62,3 +62,11 @@ h1{margin:0;font-size:28px;font-weight:700;line-height:32px;letter-spacing:-0.01
 .foot p{margin:0;font-size:12px;line-height:17px;color:var(--nickel-dk);text-align:center}
 .reset{appearance:none;background:transparent;border:1px solid var(--border);color:var(--text2);font:inherit;font-size:13px;padding:8px 16px;border-radius:10px;cursor:pointer;min-height:36px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.syr-wrap{display:flex;flex-direction:column;gap:6px}
+.syr-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.syr-title{font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--nickel)}
+.syr-seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#0E0F11;border:1px solid rgba(185,189,196,0.35)}
+.syr-seg button{appearance:none;border:0;background:transparent;color:var(--nickel);font:inherit;font-size:12px;font-weight:700;min-width:34px;min-height:28px;padding:2px 6px;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums}
+.syr-seg button[aria-pressed="true"]{background:linear-gradient(180deg,#E8C95A,#C9A227);color:var(--ink)}
+.syr-warn{font-size:12px;line-height:16px;color:#F2D98A;background:#2A210A;border-left:3px solid var(--gold);border-radius:8px;padding:6px 8px}
