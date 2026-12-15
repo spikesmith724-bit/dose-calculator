@@ -244,83 +244,62 @@
     }).join("");
   }
 
-  function compute() {
-    var mode = state.mode;
-    var t = num(state.total), mv = num(state.mgVial), md = num(state.mgDose), ml = num(state.mgLiquid);
-    var mgReady = !isNaN(t) && !isNaN(mv) && t > 0 && mv > 0;
+  // Shared mixing logic for both modes (mg and IU): total on label, vial size, dose, optional liquid.
+  function mixCalc(totalS, vialS, doseS, liqS, unit) {
+    var t = num(totalS), mv = num(vialS), md = num(doseS), ml = num(liqS);
+    var ready = !isNaN(t) && !isNaN(mv) && t > 0 && mv > 0;
     var hasDose = !isNaN(md) && md > 0;
     var options = [];
-    if (mgReady) {
+    if (ready) {
       var step = mv <= 5 ? 0.5 : 1;
       for (var v = step; v <= mv + 1e-9; v += step) options.push(Math.round(v * 100) / 100);
       if (options.length === 0 || Math.abs(options[options.length - 1] - mv) > 1e-9) options.push(mv);
     }
     var rec = -1;
-    if (mgReady && hasDose) {
+    if (ready && hasDose) {
       rec = options.findIndex(function (o) { return (md / (t / o)) * 100 >= 5 - 1e-9; });
       if (rec < 0) rec = options.length - 1;
     }
     var customOk = !isNaN(ml) && ml > 0;
     var useLiquid = customOk ? ml : rec >= 0 ? options[rec] : NaN;
-    var useConc = mgReady ? t / useLiquid : NaN;
-    var mgTooBig = mgReady && customOk && ml > mv + 1e-9;
-    var mgDoseVol = hasDose ? md / useConc : NaN;
-    var mgDoses = mgReady && hasDose ? t / md : NaN;
-    var mgDoseOver = mgReady && hasDose && md > t;
-    var mgHard = mgReady && hasDose && isFinite(mgDoseVol) && mgDoseVol * 100 < 5 - 1e-9;
-    var showMix = mgReady && isFinite(useLiquid) && !mgTooBig;
+    var useConc = ready ? t / useLiquid : NaN;
+    var tooBig = ready && customOk && ml > mv + 1e-9;
+    var doseVol = hasDose ? md / useConc : NaN;
+    var doses = ready && hasDose ? t / md : NaN;
+    var doseOver = ready && hasDose && md > t;
+    var hard = ready && hasDose && isFinite(doseVol) && doseVol * 100 < 5 - 1e-9;
+    var showMix = ready && isFinite(useLiquid) && !tooBig;
 
-    var it = num(state.iuTotal), im = num(state.iuMl), iv = num(state.iuVial), id = num(state.iuDose);
-    var iuReady = !isNaN(it) && !isNaN(im) && !isNaN(id) && it > 0 && im > 0 && id > 0;
-    var iuConc = iuReady ? it / im : NaN;
-    var iuVol = iuReady ? id / iuConc : NaN;
-    var iuUnits = iuReady ? iuVol * 100 : NaN;
-    var iuDoses = iuReady ? it / id : NaN;
-    var iuBad = (state.iuTotal !== "" && !isNaN(it) && it <= 0) || (state.iuMl !== "" && !isNaN(im) && im <= 0);
-    var iuOver = iuReady && id > it;
-    var iuTooBig = !isNaN(im) && !isNaN(iv) && iv > 0 && im > iv;
+    var warnings = [];
+    if (tooBig) warnings.push(fmt(ml) + " mL of water won't fit in a " + fmt(mv) + " mL vial. The most it holds is " + fmt(mv) + " mL, which makes " + fmt(t / mv) + " " + unit + "/mL.");
+    if (doseOver) warnings.push("The dose is more than the whole vial holds.");
+    if (showMix && hard) warnings.push("Each dose is under 5 units, which is hard to measure on a syringe. " + (customOk ? "Adding more water makes each dose bigger." : "Even a full vial can't make it bigger."));
+    var dv = showMix && hasDose;
+    var readouts = [
+      { label: "Water to add", value: showMix ? fmt(useLiquid) : "—", unit: "mL", sub: showMix ? fmt(useConc) + " " + unit + "/mL" : "" },
+      { label: "Each dose", value: dv ? fmt(doseVol * 100) : "—", unit: "units", sub: dv ? fmt(doseVol) + " mL, U-100 syringe" : "" },
+      { label: "Doses in vial", value: dv ? fmt(doses) : "—", unit: "", sub: dv ? dosesText(doses) : "" }
+    ];
+    return { unit: unit, warnings: warnings, readouts: readouts, fillMl: showMix ? useLiquid : NaN, sizeMl: mv,
+      units: dv ? doseVol * 100 : NaN, live: showMix, tag: !showMix ? "Standby" : customOk ? "Your mix" : "Suggested mix",
+      doseNote: "", ready: ready, hasDose: hasDose, options: options, rec: rec, customOk: customOk, ml: ml, t: t, mv: mv, md: md };
+  }
 
-    var warnings = [], readouts, fillMl, sizeMl, units, tag, live, doseNote = "";
-    if (mode === "mg") {
-      if (mgTooBig) warnings.push(fmt(ml) + " mL of water won't fit in a " + fmt(mv) + " mL vial. The most it holds is " + fmt(mv) + " mL, which makes " + fmt(t / mv) + " mg/mL.");
-      if (mgDoseOver) warnings.push("The dose is more than the whole vial holds.");
-      if (showMix && mgHard) warnings.push("Each dose is under 5 units, which is hard to measure on a syringe. " + (customOk ? "Adding more water makes each dose bigger." : "Even a full vial can't make it bigger."));
-      var dv = showMix && hasDose;
-      readouts = [
-        { label: "Water to add", value: showMix ? fmt(useLiquid) : "—", unit: "mL", sub: showMix ? fmt(useConc) + " mg/mL" : "" },
-        { label: "Each dose", value: dv ? fmt(mgDoseVol * 100) : "—", unit: "units", sub: dv ? fmt(mgDoseVol) + " mL, U-100 syringe" : "" },
-        { label: "Doses in vial", value: dv ? fmt(mgDoses) : "—", unit: "", sub: dv ? dosesText(mgDoses) : "" }
-      ];
-      fillMl = showMix ? useLiquid : NaN;
-      sizeMl = mv;
-      units = dv ? mgDoseVol * 100 : NaN;
-      live = showMix;
-      tag = !showMix ? "Standby" : customOk ? "Your mix" : "Suggested mix";
-    } else {
-      if (iuBad) warnings.push("Total IU and liquid added both have to be greater than zero.");
-      if (iuTooBig) warnings.push(fmt(im) + " mL of liquid won't fit in a " + fmt(iv) + " mL vial.");
-      if (iuOver) warnings.push("The desired dose is more than the whole vial holds.");
-      readouts = [
-        { label: "Draw up", value: iuReady ? fmt(iuVol) : "—", unit: "mL", sub: iuReady ? fmt(iuConc) + " IU/mL" : "" },
-        { label: "Each dose", value: iuReady ? fmt(iuUnits) : "—", unit: "units", sub: iuReady ? fmt(id) + " IU, U-100 syringe" : "" },
-        { label: "Doses in vial", value: iuReady ? fmt(iuDoses) : "—", unit: "", sub: iuReady ? dosesText(iuDoses) : "" }
-      ];
-      fillMl = iuReady ? im : NaN;
-      sizeMl = !isNaN(iv) && iv > 0 ? iv : im;
-      units = iuUnits;
-      live = iuReady;
-      tag = iuReady ? "Dose" : "Standby";
-      doseNote = iuReady ? fmt(it) + " IU ÷ " + fmt(im) + " mL = " + fmt(iuConc) + " IU/mL, and " + fmt(id) + " IU ÷ " + fmt(iuConc) + " IU/mL = " + fmt(iuVol) + " mL" : "";
-    }
-    return { mode: mode, warnings: warnings, readouts: readouts, fillMl: fillMl, sizeMl: sizeMl, units: units, tag: tag, live: live, doseNote: doseNote,
-      mgReady: mgReady, hasDose: hasDose, options: options, rec: rec, customOk: customOk, ml: ml, t: t, mv: mv, md: md };
+  function compute() {
+    var c = state.mode === "mg"
+      ? mixCalc(state.total, state.mgVial, state.mgDose, state.mgLiquid, "mg")
+      : mixCalc(state.iuTotal, state.iuVial, state.iuDose, state.iuMl, "IU");
+    c.mode = state.mode;
+    c.mgReady = c.ready;
+    return c;
   }
 
   function renderChips(c) {
-    var show = c.mode === "mg" && c.mgReady;
+    var show = c.ready;
     $("mixes").hidden = !show;
     if (!show) return;
-    $("mixes-note").textContent = "A " + fmt(c.mv) + " mL vial holds up to " + fmt(c.mv) + " mL of water, so the weakest you can mix " + fmt(c.t) + " mg is " + fmt(c.t / c.mv) + " mg/mL.";
+    var u = c.unit;
+    $("mixes-note").textContent = "A " + fmt(c.mv) + " mL vial holds up to " + fmt(c.mv) + " mL of water, so the weakest you can mix " + fmt(c.t) + " " + u + " is " + fmt(c.t / c.mv) + " " + u + "/mL.";
     $("chips").innerHTML = c.options.map(function (v, i) {
       var cc = c.t / v, dvol = c.md / cc;
       var active = c.customOk ? Math.abs(c.ml - v) < 1e-9 : i === c.rec;
@@ -328,7 +307,7 @@
       return '<button type="button" class="chip' + (active ? " active" : "") + (isRec ? " rec" : "") + '" aria-pressed="' + (active ? "true" : "false") + '" data-v="' + v + '">' +
         '<span class="s1">' + (isRec ? "Suggested" : "") + '</span>' +
         '<span class="s2">' + fmt(v) + ' mL</span>' +
-        '<span class="s3">' + fmt(cc) + ' mg/mL</span>' +
+        '<span class="s3">' + fmt(cc) + ' ' + u + '/mL</span>' +
         (c.hasDose ? '<span class="s3">' + fmt(dvol) + ' mL, ' + fmt(dvol * 100) + ' units</span>' : "") +
         '</button>';
     }).join("");
@@ -336,10 +315,11 @@
   $("chips").addEventListener("click", function (ev) {
     var b = ev.target.closest(".chip");
     if (!b) return;
-    var v = parseFloat(b.dataset.v), ml = num(state.mgLiquid);
+    var key = state.mode === "mg" ? "mgLiquid" : "iuMl";
+    var v = parseFloat(b.dataset.v), ml = num(state[key]);
     var customOk = !isNaN(ml) && ml > 0;
-    state.mgLiquid = customOk && Math.abs(ml - v) < 1e-9 ? "" : String(v);
-    $("mgLiquid").value = state.mgLiquid;
+    state[key] = customOk && Math.abs(ml - v) < 1e-9 ? "" : String(v);
+    $(key).value = state[key];
     save(); render();
   });
 

@@ -11,10 +11,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dose Calc">
-<link rel="manifest" href="manifest.json?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="manifest" href="manifest.json?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <main class="app">
@@ -37,10 +37,10 @@
   </section>
 
   <section id="iu-fields" class="fields" hidden>
-    <label class="field"><span>Total IU in vial</span><input id="iuTotal" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 15" autocomplete="off"></label>
-    <label class="field"><span>Liquid added (mL)</span><input id="iuMl" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 0.75" autocomplete="off"></label>
+    <label class="field"><span>Total IU on label</span><input id="iuTotal" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 15" autocomplete="off"></label>
     <label class="field"><span>Vial size (mL)</span><input id="iuVial" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 3" autocomplete="off"></label>
     <label class="field"><span>Desired dose (IU)</span><input id="iuDose" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 4" autocomplete="off"></label>
+    <label class="field"><span>Water you'll add (mL), optional</span><input id="iuMl" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 2 (optional)" autocomplete="off"></label>
   </section>
 
   <div id="warnings" class="warnings" hidden></div>
@@ -74,8 +74,9 @@
       <div>Doses in vial = Peptide on label (mg) ÷ Dose (mg)</div>
     </div>
     <div id="math-iu" class="math-lines" hidden>
-      <div>Dose volume (mL) = Desired dose (IU) × Liquid added (mL) ÷ Total IU in vial</div>
-      <div>Doses in vial = Total IU in vial ÷ Desired dose (IU)</div>
+      <div>Concentration (IU/mL) = Total IU on label ÷ Water added (mL)</div>
+      <div>Each dose (mL) = Desired dose (IU) ÷ Concentration (IU/mL)</div>
+      <div>Doses in vial = Total IU on label ÷ Desired dose (IU)</div>
     </div>
   </section>
 
@@ -84,6 +85,6 @@
     <button type="button" id="reset" class="reset">Clear all</button>
   </footer>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
