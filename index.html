@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dose Calculator</title>
+<meta name="description" content="Peptide dose and mixing calculator: water to add, units per dose, and doses per vial.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dose Calc">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div class="bar"></div>
+    <h1>Dose Calculator</h1>
+    <p class="sub">Mix a peptide to a target concentration, work out each dose, and see how many doses the vial holds.</p>
+  </header>
+
+  <div class="seg" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" data-mode="mg" aria-selected="true">Mixing by mg</button>
+    <button type="button" role="tab" data-mode="iu" aria-selected="false">Dose by IU</button>
+  </div>
+
+  <section id="mg-fields" class="fields">
+    <label class="field"><span>Peptide on label (mg)</span><input id="total" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 20" autocomplete="off"></label>
+    <label class="field"><span>Vial size (mL)</span><input id="mgVial" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 3" autocomplete="off"></label>
+    <label class="field"><span>Dose (mg)</span><input id="mgDose" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 0.2" autocomplete="off"></label>
+    <label class="field"><span>Water you'll add (mL), optional</span><input id="mgLiquid" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 2 (optional)" autocomplete="off"></label>
+  </section>
+
+  <section id="iu-fields" class="fields" hidden>
+    <label class="field"><span>Total IU in vial</span><input id="iuTotal" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 15" autocomplete="off"></label>
+    <label class="field"><span>Liquid added (mL)</span><input id="iuMl" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 0.75" autocomplete="off"></label>
+    <label class="field"><span>Vial size (mL)</span><input id="iuVial" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 3" autocomplete="off"></label>
+    <label class="field"><span>Desired dose (IU)</span><input id="iuDose" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 4" autocomplete="off"></label>
+  </section>
+
+  <div id="warnings" class="warnings" hidden></div>
+
+  <section class="panel" aria-live="polite">
+    <div class="panel-top">
+      <div class="tag-wrap"><span id="dot" class="dot"></span><span id="tag" class="tag">Standby</span></div>
+      <span id="mode-label" class="mode-label">mg mode</span>
+    </div>
+    <div class="rule"></div>
+    <div id="readouts" class="readouts"></div>
+    <div class="viz">
+      <div class="vial-wrap" id="vial"></div>
+      <div class="syr-wrap" id="syringe"></div>
+    </div>
+    <div id="dose-note" class="dose-note" hidden></div>
+  </section>
+
+  <section id="mixes" class="mixes" hidden>
+    <div class="label">Every mix that fits, tap to try one</div>
+    <div id="mixes-note" class="muted"></div>
+    <div id="chips" class="chips"></div>
+    <div class="muted small">Suggested is the least water that makes each dose at least 5 units, so it's easy to measure. Tap the selected mix again to go back to the suggestion.</div>
+  </section>
+
+  <section class="math">
+    <div class="label">The math</div>
+    <div id="math-mg" class="math-lines">
+      <div>Concentration (mg/mL) = Peptide on label (mg) ÷ Water added (mL)</div>
+      <div>Each dose (mL) = Dose (mg) ÷ Concentration (mg/mL)</div>
+      <div>Doses in vial = Peptide on label (mg) ÷ Dose (mg)</div>
+    </div>
+    <div id="math-iu" class="math-lines" hidden>
+      <div>Dose volume (mL) = Desired dose (IU) × Liquid added (mL) ÷ Total IU in vial</div>
+      <div>Doses in vial = Total IU in vial ÷ Desired dose (IU)</div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>This app is a math aid for checking your own arithmetic. It is not medical advice. Always follow the instructions from your pharmacist or prescriber and the product label.</p>
+    <button type="button" id="reset" class="reset">Clear all</button>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+(function () {
+  "use strict";
+  var GOLD = "#C9A227", GOLD_LT = "#E8C95A", NICKEL = "#B9BDC4", NICKEL_DK = "#6F747C", INK = "#0B0B0C";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function fmt(n) {
+    if (!isFinite(n)) return "—";
+    var r = Math.round(n * 1000) / 1000;
+    return r.toLocaleString(undefined, { maximumFractionDigits: 3 });
+  }
+  function short(n) { return (Math.round(n * 100) / 100).toString(); }
+  function num(s) { return s.trim() === "" ? NaN : parseFloat(s); }
+  function dosesText(n) {
+    if (!isFinite(n)) return "—";
+    var whole = Math.floor(n + 1e-9);
+    var left = n - whole;
+    if (left < 0.001) return whole + " full doses";
+    return whole + " full doses, plus a partial dose";
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  // Eased animation toward a target value (cubic ease-out), mirroring the Canvas.
+  function Eased(ms, render) {
+    this.v = 0; this.target = null; this.ms = ms; this.render = render; this.raf = 0;
+  }
+  Eased.prototype.set = function (target) {
+    if (this.target === target) { this.render(this.v); return; }
+    this.target = target;
+    var self = this, from = this.v, startT = -1;
+    cancelAnimationFrame(this.raf);
+    if (reduce) { this.v = target; this.render(target); return; }
+    var step = function (t) {
+      if (startT < 0) startT = t;
+      var p = Math.min((t - startT) / self.ms, 1);
+      var e = 1 - Math.pow(1 - p, 3);
+      self.v = from + (target - from) * e;
+      self.render(self.v);
+      if (p < 1) self.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  };
+
+  function wavePath(y) {
+    var d = "M -60 " + y;
+    for (var i = 0; i < 14; i++) d += i === 0 ? " q 15 -4 30 0" : " t 30 0";
+    return d + " L 360 200 L -60 200 Z";
+  }
+
+  // ---------- Vial ----------
+  $("vial").innerHTML =
+    '<div class="fig"><svg viewBox="0 0 130 180" style="width:100%;max-width:130px" role="img" aria-label="Empty vial">' +
+    '<defs>' +
+    '<linearGradient id="vcap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + NICKEL_DK + '"/><stop offset="0.35" stop-color="#E9EBEE"/><stop offset="1" stop-color="' + NICKEL_DK + '"/></linearGradient>' +
+    '<linearGradient id="vliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#9C7C14"/></linearGradient>' +
+    '<clipPath id="vbody"><rect x="16" y="38" width="80" height="130" rx="14"/></clipPath>' +
+    '</defs>' +
+    '<rect x="34" y="4" width="44" height="16" rx="3" fill="url(#vcap)"/>' +
+    '<rect x="30" y="18" width="52" height="8" rx="2" fill="' + NICKEL_DK + '"/>' +
+    '<rect x="36" y="26" width="40" height="14" fill="rgba(255,255,255,0.08)" stroke="' + NICKEL + '" stroke-opacity="0.6"/>' +
+    '<rect x="16" y="38" width="80" height="130" rx="14" fill="rgba(255,255,255,0.05)"/>' +
+    '<g clip-path="url(#vbody)">' +
+    '<rect id="v-back" x="16" y="172" width="80" height="170" fill="url(#vliq)" opacity="0.92"/>' +
+    '<path id="v-wave" d="' + wavePath(166) + '" fill="' + GOLD_LT + '" opacity="0.9" style="display:none">' +
+    '<animateTransform attributeName="transform" type="translate" from="0 0" to="60 0" dur="3.2s" repeatCount="indefinite"/>' +
+    '</path>' +
+    '<rect id="v-front" x="16" y="173" width="80" height="170" fill="url(#vliq)" opacity="0.95" style="display:none"/>' +
+    '</g>' +
+    '<rect x="24" y="46" width="8" height="114" rx="4" fill="#FFFFFF" opacity="0.16"/>' +
+    '<rect x="36" y="46" width="3" height="114" rx="1.5" fill="#FFFFFF" opacity="0.08"/>' +
+    '<rect x="16" y="38" width="80" height="130" rx="14" fill="none" stroke="' + NICKEL + '" stroke-opacity="0.75" stroke-width="1.5"/>' +
+    [0.25, 0.5, 0.75, 1].map(function (m, i) {
+      return '<line x1="88" y1="' + (164 - m * 116) + '" x2="96" y2="' + (164 - m * 116) + '" stroke="' + NICKEL + '" stroke-width="1.2"/>' +
+        '<text id="v-mark' + i + '" x="100" y="' + (167 - m * 116) + '" font-size="9" fill="' + NICKEL + '"></text>';
+    }).join("") +
+    '</svg><div class="cap" id="v-cap"></div></div>';
+
+  var vialEase = new Eased(800, function (f) {
+    var y = 164 - f * 116;
+    $("v-back").setAttribute("y", y + 2);
+    $("v-wave").setAttribute("d", wavePath(y));
+    $("v-front").setAttribute("y", y + 3);
+    var show = f > 0.002 ? "" : "none";
+    $("v-wave").style.display = show;
+    $("v-front").style.display = show;
+  });
+
+  function updateVial(fill, size) {
+    var ok = isFinite(fill) && isFinite(size) && fill > 0 && size > 0;
+    var target = ok ? Math.min(fill / size, 1) : 0;
+    vialEase.set(target);
+    var caption = !ok ? "" : fill > size
+      ? fmt(fill) + " mL overflows a " + fmt(size) + " mL vial"
+      : fmt(fill) + " mL of water in a " + fmt(size) + " mL vial";
+    $("v-cap").textContent = caption;
+    $("v-cap").style.display = caption ? "" : "none";
+    $("vial").querySelector("svg").setAttribute("aria-label", caption || "Empty vial");
+    [0.25, 0.5, 0.75, 1].forEach(function (m, i) {
+      $("v-mark" + i).textContent = isFinite(size) && size > 0 ? short(size * m) : "";
+    });
+  }
+
+  // ---------- Syringe ----------
+  var SX0 = 50, SX1 = 290, SW = SX1 - SX0;
+  $("syringe").innerHTML =
+    '<div class="fig" style="align-items:stretch"><svg viewBox="0 0 340 96" style="width:100%" role="img" aria-label="Empty syringe">' +
+    '<defs>' +
+    '<linearGradient id="sliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#9C7C14"/></linearGradient>' +
+    '<linearGradient id="srod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F2F4"/><stop offset="1" stop-color="' + NICKEL_DK + '"/></linearGradient>' +
+    '</defs>' +
+    '<line x1="4" y1="44" x2="' + (SX0 - 12) + '" y2="44" stroke="' + NICKEL + '" stroke-width="2"/>' +
+    '<rect x="' + (SX0 - 12) + '" y="37" width="12" height="14" rx="2" fill="' + NICKEL_DK + '"/>' +
+    '<rect x="' + SX0 + '" y="26" width="' + SW + '" height="36" rx="5" fill="rgba(255,255,255,0.05)"/>' +
+    '<rect id="s-liq" x="' + SX0 + '" y="28" width="0" height="32" fill="url(#sliq)"/>' +
+    '<rect id="s-shine" x="' + SX0 + '" y="28" width="0" height="5" fill="#FFFFFF" opacity="0.18"/>' +
+    '<rect id="s-rod" x="' + SX0 + '" y="40" width="' + (322 - SX0) + '" height="8" fill="url(#srod)"/>' +
+    '<rect id="s-plung" x="' + SX0 + '" y="28" width="9" height="32" rx="1.5" fill="#2B2D31" stroke="' + NICKEL_DK + '"/>' +
+    '<rect x="' + SX0 + '" y="26" width="' + SW + '" height="36" rx="5" fill="none" stroke="' + NICKEL + '" stroke-opacity="0.8" stroke-width="1.5"/>' +
+    '<rect x="' + (SX1 - 2) + '" y="20" width="6" height="48" rx="2" fill="' + NICKEL + '"/>' +
+    '<rect x="322" y="22" width="8" height="44" rx="3" fill="url(#srod)"/>' +
+    '<g id="s-ticks"></g>' +
+    '</svg><div class="cap" id="s-cap"></div></div>';
+
+  var sCap = null;
+  function drawTicks(cap) {
+    if (cap === sCap) return;
+    sCap = cap;
+    var minor = cap === 100 ? 2 : 1, major = cap === 30 ? 5 : 10, out = "";
+    for (var u = 0; u <= cap; u += minor) {
+      var x = SX0 + (u / cap) * SW, isMajor = u % major === 0;
+      out += '<line x1="' + x + '" y1="66" x2="' + x + '" y2="' + (66 + (isMajor ? 10 : u % 5 === 0 ? 7 : 4)) + '" stroke="' + NICKEL + '" stroke-width="' + (isMajor ? 1.3 : 0.8) + '"/>';
+      if (isMajor) out += '<text x="' + x + '" y="90" font-size="10" text-anchor="middle" fill="' + NICKEL + '">' + u + '</text>';
+    }
+    $("s-ticks").innerHTML = out;
+  }
+  var syrEase = new Eased(800, function (f) {
+    var fx = SX0 + f * SW;
+    var w = Math.max(fx - SX0, 0);
+    $("s-liq").setAttribute("width", w);
+    $("s-shine").setAttribute("width", w);
+    $("s-rod").setAttribute("x", fx);
+    $("s-rod").setAttribute("width", Math.max(322 - fx, 0));
+    $("s-plung").setAttribute("x", fx);
+  });
+  function updateSyringe(units) {
+    var ok = isFinite(units) && units > 0;
+    var cap = !ok || units <= 30 ? 30 : units <= 50 ? 50 : 100;
+    var shown = ok ? Math.min(units, cap) : 0;
+    drawTicks(cap);
+    syrEase.set(shown / cap);
+    var caption = !ok ? "" : units > 100
+      ? fmt(units) + " units is more than one 1 mL syringe holds"
+      : fmt(units) + " units on a " + cap + "-unit (" + cap / 100 + " mL) syringe";
+    $("s-cap").textContent = caption;
+    $("s-cap").style.display = caption ? "" : "none";
+    $("syringe").querySelector("svg").setAttribute("aria-label", caption || "Empty syringe");
+  }
+
+  // ---------- State ----------
+  var state = { mode: "mg", total: "", mgVial: "", mgDose: "", mgLiquid: "", iuTotal: "", iuMl: "", iuVial: "", iuDose: "" };
+  var KEYS = ["mode", "total", "mgVial", "mgDose", "mgLiquid", "iuTotal", "iuMl", "iuVial", "iuDose"];
+  try {
+    var saved = JSON.parse(localStorage.getItem("dose-calc") || "null");
+    if (saved) KEYS.forEach(function (k) { if (typeof saved[k] === "string") state[k] = saved[k]; });
+    if (state.mode !== "iu") state.mode = "mg";
+  } catch (e) {}
+  function save() { try { localStorage.setItem("dose-calc", JSON.stringify(state)); } catch (e) {} }
+
+  ["total", "mgVial", "mgDose", "mgLiquid", "iuTotal", "iuMl", "iuVial", "iuDose"].forEach(function (k) {
+    $(k).value = state[k];
+    $(k).addEventListener("input", function () { state[k] = $(k).value; save(); render(); });
+  });
+
+  function setMode(m) {
+    state.mode = m; save();
+    document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.mode === m ? "true" : "false"); });
+    $("mg-fields").hidden = m !== "mg";
+    $("iu-fields").hidden = m !== "iu";
+    $("math-mg").hidden = m !== "mg";
+    $("math-iu").hidden = m !== "iu";
+    render();
+  }
+  document.querySelectorAll(".seg button").forEach(function (b) { b.addEventListener("click", function () { setMode(b.dataset.mode); }); });
+  $("reset").addEventListener("click", function () {
+    KEYS.forEach(function (k) { if (k !== "mode") { state[k] = ""; $(k).value = ""; } });
+    save(); render();
+  });
+
+  function readoutsHtml(rs) {
+    return rs.map(function (r) {
+      return '<div class="ro"><div class="l">' + esc(r.label) + '</div><div class="v"><span class="n">' + esc(r.value) + '</span>' +
+        (r.unit !== "" ? '<span class="u">' + esc(r.unit) + '</span>' : "") + '</div><div class="s">' + esc(r.sub) + '</div></div>';
+    }).join("");
+  }
+
+  function compute() {
+    var mode = state.mode;
+    var t = num(state.total), mv = num(state.mgVial), md = num(state.mgDose), ml = num(state.mgLiquid);
+    var mgReady = !isNaN(t) && !isNaN(mv) && t > 0 && mv > 0;
+    var hasDose = !isNaN(md) && md > 0;
+    var options = [];
+    if (mgReady) {
+      var step = mv <= 5 ? 0.5 : 1;
+      for (var v = step; v <= mv + 1e-9; v += step) options.push(Math.round(v * 100) / 100);
+      if (options.length === 0 || Math.abs(options[options.length - 1] - mv) > 1e-9) options.push(mv);
+    }
+    var rec = -1;
+    if (mgReady && hasDose) {
+      rec = options.findIndex(function (o) { return (md / (t / o)) * 100 >= 5 - 1e-9; });
+      if (rec < 0) rec = options.length - 1;
+    }
+    var customOk = !isNaN(ml) && ml > 0;
+    var useLiquid = customOk ? ml : rec >= 0 ? options[rec] : NaN;
+    var useConc = mgReady ? t / useLiquid : NaN;
+    var mgTooBig = mgReady && customOk && ml > mv + 1e-9;
+    var mgDoseVol = hasDose ? md / useConc : NaN;
+    var mgDoses = mgReady && hasDose ? t / md : NaN;
+    var mgDoseOver = mgReady && hasDose && md > t;
+    var mgHard = mgReady && hasDose && isFinite(mgDoseVol) && mgDoseVol * 100 < 5 - 1e-9;
+    var showMix = mgReady && isFinite(useLiquid) && !mgTooBig;
+
+    var it = num(state.iuTotal), im = num(state.iuMl), iv = num(state.iuVial), id = num(state.iuDose);
+    var iuReady = !isNaN(it) && !isNaN(im) && !isNaN(id) && it > 0 && im > 0 && id > 0;
+    var iuConc = iuReady ? it / im : NaN;
+    var iuVol = iuReady ? id / iuConc : NaN;
+    var iuUnits = iuReady ? iuVol * 100 : NaN;
+    var iuDoses = iuReady ? it / id : NaN;
+    var iuBad = (state.iuTotal !== "" && !isNaN(it) && it <= 0) || (state.iuMl !== "" && !isNaN(im) && im <= 0);
+    var iuOver = iuReady && id > it;
+    var iuTooBig = !isNaN(im) && !isNaN(iv) && iv > 0 && im > iv;
+
+    var warnings = [], readouts, fillMl, sizeMl, units, tag, live, doseNote = "";
+    if (mode === "mg") {
+      if (mgTooBig) warnings.push(fmt(ml) + " mL of water won't fit in a " + fmt(mv) + " mL vial. The most it holds is " + fmt(mv) + " mL, which makes " + fmt(t / mv) + " mg/mL.");
+      if (mgDoseOver) warnings.push("The dose is more than the whole vial holds.");
+      if (showMix && mgHard) warnings.push("Each dose is under 5 units, which is hard to measure on a syringe. " + (customOk ? "Adding more water makes each dose bigger." : "Even a full vial can't make it bigger."));
+      var dv = showMix && hasDose;
+      readouts = [
+        { label: "Water to add", value: showMix ? fmt(useLiquid) : "—", unit: "mL", sub: showMix ? fmt(useConc) + " mg/mL" : "" },
+        { label: "Each dose", value: dv ? fmt(mgDoseVol * 100) : "—", unit: "units", sub: dv ? fmt(mgDoseVol) + " mL, U-100 syringe" : "" },
+        { label: "Doses in vial", value: dv ? fmt(mgDoses) : "—", unit: "", sub: dv ? dosesText(mgDoses) : "" }
+      ];
+      fillMl = showMix ? useLiquid : NaN;
+      sizeMl = mv;
+      units = dv ? mgDoseVol * 100 : NaN;
+      live = showMix;
+      tag = !showMix ? "Standby" : customOk ? "Your mix" : "Suggested mix";
+    } else {
+      if (iuBad) warnings.push("Total IU and liquid added both have to be greater than zero.");
+      if (iuTooBig) warnings.push(fmt(im) + " mL of liquid won't fit in a " + fmt(iv) + " mL vial.");
+      if (iuOver) warnings.push("The desired dose is more than the whole vial holds.");
+      readouts = [
+        { label: "Draw up", value: iuReady ? fmt(iuVol) : "—", unit: "mL", sub: iuReady ? fmt(iuConc) + " IU/mL" : "" },
+        { label: "Each dose", value: iuReady ? fmt(iuUnits) : "—", unit: "units", sub: iuReady ? fmt(id) + " IU, U-100 syringe" : "" },
+        { label: "Doses in vial", value: iuReady ? fmt(iuDoses) : "—", unit: "", sub: iuReady ? dosesText(iuDoses) : "" }
+      ];
+      fillMl = iuReady ? im : NaN;
+      sizeMl = !isNaN(iv) && iv > 0 ? iv : im;
+      units = iuUnits;
+      live = iuReady;
+      tag = iuReady ? "Dose" : "Standby";
+      doseNote = iuReady ? fmt(it) + " IU ÷ " + fmt(im) + " mL = " + fmt(iuConc) + " IU/mL, and " + fmt(id) + " IU ÷ " + fmt(iuConc) + " IU/mL = " + fmt(iuVol) + " mL" : "";
+    }
+    return { mode: mode, warnings: warnings, readouts: readouts, fillMl: fillMl, sizeMl: sizeMl, units: units, tag: tag, live: live, doseNote: doseNote,
+      mgReady: mgReady, hasDose: hasDose, options: options, rec: rec, customOk: customOk, ml: ml, t: t, mv: mv, md: md };
+  }
+
+  function renderChips(c) {
+    var show = c.mode === "mg" && c.mgReady;
+    $("mixes").hidden = !show;
+    if (!show) return;
+    $("mixes-note").textContent = "A " + fmt(c.mv) + " mL vial holds up to " + fmt(c.mv) + " mL of water, so the weakest you can mix " + fmt(c.t) + " mg is " + fmt(c.t / c.mv) + " mg/mL.";
+    $("chips").innerHTML = c.options.map(function (v, i) {
+      var cc = c.t / v, dvol = c.md / cc;
+      var active = c.customOk ? Math.abs(c.ml - v) < 1e-9 : i === c.rec;
+      var isRec = i === c.rec;
+      return '<button type="button" class="chip' + (active ? " active" : "") + (isRec ? " rec" : "") + '" aria-pressed="' + (active ? "true" : "false") + '" data-v="' + v + '">' +
+        '<span class="s1">' + (isRec ? "Suggested" : "") + '</span>' +
+        '<span class="s2">' + fmt(v) + ' mL</span>' +
+        '<span class="s3">' + fmt(cc) + ' mg/mL</span>' +
+        (c.hasDose ? '<span class="s3">' + fmt(dvol) + ' mL, ' + fmt(dvol * 100) + ' units</span>' : "") +
+        '</button>';
+    }).join("");
+  }
+  $("chips").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".chip");
+    if (!b) return;
+    var v = parseFloat(b.dataset.v), ml = num(state.mgLiquid);
+    var customOk = !isNaN(ml) && ml > 0;
+    state.mgLiquid = customOk && Math.abs(ml - v) < 1e-9 ? "" : String(v);
+    $("mgLiquid").value = state.mgLiquid;
+    save(); render();
+  });
+
+  function render() {
+    var c = compute();
+    $("warnings").hidden = c.warnings.length === 0;
+    $("warnings").innerHTML = c.warnings.map(function (w) { return '<div class="warn">' + esc(w) + '</div>'; }).join("");
+    $("dot").className = "dot" + (c.live ? " live" : "");
+    $("tag").textContent = c.tag;
+    $("mode-label").textContent = c.mode === "mg" ? "mg mode" : "IU mode";
+    $("readouts").innerHTML = readoutsHtml(c.readouts);
+    updateVial(c.fillMl, c.sizeMl);
+    updateSyringe(c.units);
+    $("dose-note").hidden = c.doseNote === "";
+    $("dose-note").textContent = c.doseNote;
+    renderChips(c);
+  }
+
+  window.DoseCalc = { compute: compute, state: state };
+  setMode(state.mode);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+})();
