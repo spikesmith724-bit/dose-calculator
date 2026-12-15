@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GOLD = "#C9A227", GOLD_LT = "#E8C95A", NICKEL = "#B9BDC4", NICKEL_DK = "#6F747C", INK = "#0B0B0C";
+  var GOLD = "#1F6BFF", GOLD_LT = "#5CA0FF", NICKEL = "#E8EAED", NICKEL_DK = "#9AA1AB", INK = "#0B0B0C";
   var $ = function (id) { return document.getElementById(id); };
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -52,7 +52,7 @@
     '<div class="fig"><svg viewBox="0 0 130 180" style="width:100%;max-width:130px" role="img" aria-label="Empty vial">' +
     '<defs>' +
     '<linearGradient id="vcap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + NICKEL_DK + '"/><stop offset="0.35" stop-color="#E9EBEE"/><stop offset="1" stop-color="' + NICKEL_DK + '"/></linearGradient>' +
-    '<linearGradient id="vliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#9C7C14"/></linearGradient>' +
+    '<linearGradient id="vliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#0B3FCC"/></linearGradient>' +
     '<clipPath id="vbody"><rect x="16" y="38" width="80" height="130" rx="14"/></clipPath>' +
     '</defs>' +
     '<rect x="34" y="4" width="44" height="16" rx="3" fill="url(#vcap)"/>' +
@@ -111,7 +111,7 @@
     '</div></div>' +
     '<div class="fig" style="align-items:stretch"><svg viewBox="0 -4 340 106" style="width:100%" role="img" aria-label="Empty syringe">' +
     '<defs>' +
-    '<linearGradient id="sliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#9C7C14"/></linearGradient>' +
+    '<linearGradient id="sliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + GOLD_LT + '"/><stop offset="1" stop-color="#0B3FCC"/></linearGradient>' +
     '<linearGradient id="srod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F2F4"/><stop offset="1" stop-color="' + NICKEL_DK + '"/></linearGradient>' +
     '</defs>' +
     '<line x1="4" y1="48" x2="' + (SX0 - 12) + '" y2="48" stroke="' + NICKEL + '" stroke-width="2"/>' +
@@ -129,7 +129,7 @@
     '<g id="s-marker" style="display:none">' +
     '<line id="s-mark-line" x1="0" y1="25" x2="0" y2="70" stroke="' + GOLD_LT + '" stroke-width="2"/>' +
     '<rect id="s-mark-bg" x="0" y="2" width="40" height="17" rx="5" fill="' + GOLD + '" stroke="' + GOLD_LT + '" stroke-width="1"/>' +
-    '<text id="s-mark-txt" x="0" y="14.5" font-size="11" font-weight="700" text-anchor="middle" fill="' + INK + '"></text>' +
+    '<text id="s-mark-txt" x="0" y="14.5" font-size="11" font-weight="700" text-anchor="middle" fill="#FFFFFF"></text>' +
     '<path id="s-mark-arrow" d="" fill="' + GOLD + '"/>' +
     '</g>' +
     '</svg><div class="cap" id="s-cap"></div>' +
@@ -323,6 +323,26 @@
     save(); render();
   });
 
+  // Shrink a big result number (and its unit) so number + unit stay on one line.
+  function fitReadouts() {
+    document.querySelectorAll("#readouts .ro .v").forEach(function (v) {
+      var n = v.querySelector(".n"), u = v.querySelector(".u");
+      n.style.fontSize = "";
+      var base = parseFloat(getComputedStyle(n).fontSize);
+      var avail = v.clientWidth;
+      if (!avail) return;
+      var need = function () { return n.getBoundingClientRect().width + (u ? u.getBoundingClientRect().width + 4 : 0); };
+      var size = base, guard = 0;
+      while (need() > avail - 0.5 && size > 12 && guard++ < 40) {
+        size = Math.max(12, size * Math.min(0.95, (avail - 0.5) / need()));
+        n.style.fontSize = size + "px";
+      }
+    });
+  }
+  var fitTimer = 0;
+  window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitReadouts, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitReadouts(); });
+
   function render() {
     var c = compute();
     $("warnings").hidden = c.warnings.length === 0;
@@ -331,6 +351,7 @@
     $("tag").textContent = c.tag;
     $("mode-label").textContent = c.mode === "mg" ? "mg mode" : "IU mode";
     $("readouts").innerHTML = readoutsHtml(c.readouts);
+    fitReadouts();
     updateVial(c.fillMl, c.sizeMl);
     updateSyringe(c.units);
     $("dose-note").hidden = c.doseNote === "";
