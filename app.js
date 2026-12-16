@@ -359,7 +359,16 @@
     renderChips(c);
   }
 
-  window.DoseCalc = { compute: compute, state: state };
+  // Load a Peptide Library row: mode, vial amount, vial size, dose (mg or IU) and water.
+  function loadLibrary(p) {
+    var m = p.mode === "iu" ? "iu" : "mg";
+    if (m === "iu") { state.iuTotal = p.total; state.iuVial = p.vial; state.iuDose = p.dose; state.iuMl = p.water; }
+    else { state.total = p.total; state.mgVial = p.vial; state.mgDose = p.dose; state.mgLiquid = p.water; }
+    ["total", "mgVial", "mgDose", "mgLiquid", "iuTotal", "iuMl", "iuVial", "iuDose"].forEach(function (k) { $(k).value = state[k]; });
+    setMode(m);
+  }
+
+  window.DoseCalc = { compute: compute, state: state, loadLibrary: loadLibrary };
   setMode(state.mode);
 
   if ("serviceWorker" in navigator) {
