@@ -11,10 +11,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dose Calc">
-<link rel="manifest" href="manifest.json?v=6">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=6">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=6">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="manifest" href="manifest.json?v=7">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=7">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <main class="app">
@@ -23,8 +23,6 @@
     <h1>Dose Calculator</h1>
     <p class="sub">Mix a peptide to a target concentration, work out each dose, and see how many doses the vial holds.</p>
   </header>
-
-  <button type="button" id="lib-jump" class="lib-jump">Peptide Library · 59 peptides, blends &amp; bioregulators ↓</button>
 
   <div class="seg" role="tablist" aria-label="Mode">
     <button type="button" role="tab" data-mode="mg" aria-selected="true">Mixing by mg</button>
@@ -82,26 +80,11 @@
     </div>
   </section>
 
-  <section id="library" class="library" aria-labelledby="lib-title">
-    <div class="lib-head">
-      <h2 id="lib-title">Peptide Library</h2>
-      <span id="lib-count" class="lib-count"></span>
-    </div>
-    <p class="lib-intro">Commonly referenced protocols, educational only, not medical advice. Every U-100 draw is calculated from the math. Tap <b>Use</b> to load a row into the calculator.</p>
-    <input id="lib-q" class="lib-q" type="search" placeholder="Search peptides" aria-label="Search the peptide library" autocomplete="off" enterkeyhint="search">
-    <div id="lib-cats" class="lib-cats" role="group" aria-label="Filter by category"></div>
-    <div id="lib-bio" class="lib-bio" hidden>Commonly cited guidance: don't use more than 5 bioregulators at the same time.</div>
-    <div id="lib-list" class="lib-list"></div>
-    <p class="lib-foot">Commonly referenced protocols compiled for education only. Not medical advice and not a recommendation. Doses, timing and cycles vary, so talk to a licensed professional.</p>
-  </section>
-
   <footer class="foot">
     <p>This app is a math aid for checking your own arithmetic. It is not medical advice. Always follow the instructions from your pharmacist or prescriber and the product label.</p>
     <button type="button" id="reset" class="reset">Clear all</button>
   </footer>
 </main>
-<script src="app.js?v=6"></script>
-<script src="library-data.js?v=6"></script>
-<script src="library.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

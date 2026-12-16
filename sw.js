@@ -1,5 +1,5 @@
-var CACHE = "dose-calc-v6";
-var ASSETS = ["./", "index.html", "styles.css", "app.js", "library-data.js", "library.js", "manifest.json",
+var CACHE = "dose-calc-v7";
+var ASSETS = ["./", "index.html", "styles.css", "app.js", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
